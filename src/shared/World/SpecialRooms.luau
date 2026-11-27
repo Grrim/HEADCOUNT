@@ -543,7 +543,7 @@ local function bus(ctx: Ctx, side: string): { [number]: boolean }
 			floorTop,
 			near - 0.15,
 			u + 0.1,
-			7.9,
+			7.96,
 			far + 0.15,
 			Palette.Ink,
 			M.Fabric

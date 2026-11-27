@@ -55,7 +55,9 @@ jobs:
           set +e
           lune run audit_map shift 4 > audit.log 2>&1
           status=$?
-          report=$( (grep -E "^shift:|error|Error|z-fights" audit.log | head -40; tail -c 2500 audit.log) | sed -e 's/%/%25/g' | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          # Each problem once, with how many floors have it, by site.
+          summary=$(awk '/^audited/ {site=$7} /^  [A-Za-z]/ && NF>=5 {print site, $1, $2, $3, $4}' audit.log | sort | uniq -c | sort -rn | head -45)
+          report=$( (grep -E "^shift:|rror" audit.log | head -20; echo "$summary") | sed -e 's/%/%25/g' | sed -e ':a;N;$!ba;s/\n/%0A/g')
           if [ "$status" -eq 0 ]; then
             echo "::notice title=audit::$report"
           else
