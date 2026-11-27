@@ -209,7 +209,7 @@ Lokacja to zestaw modułów pomieszczeń w jednym stylu. Generator składa z nic
 | Lokacja | Źródło | Charakter | Kiedy |
 |---|---|---|---|
 | Dom Kultury „Jutrzenka” | moduły z Misji 001 (foyer, sala, szatnia, kabina, piwnica, korytarz z kotarami) | duże sale i wąskie korytarze | [PROTO] |
-| Zajezdnia (Kurs 17) | szkic z `08_MISJA_002.md` | autobusy, warsztaty, Dubler | [START] |
+| Zajezdnia (Kurs 17) | szkic z `08_MISJA_002.md` | autobusy zasłaniające widok, warsztaty, Dubler od −2; wybór w windzie od rangi 3 (`Core/Sites`) | [START], zrobione 2026-11-27 |
 | Blok (Pion) | plan sezonu | klatki schodowe, mieszkania, windy | [PÓŹNIEJ] |
 | Sanatorium (Turnus) | plan sezonu | długie korytarze, gabinety | [PÓŹNIEJ] |
 | Archiwum 03 | lobby jako najgłębsze piętra | finał sezonu | [PÓŹNIEJ] |

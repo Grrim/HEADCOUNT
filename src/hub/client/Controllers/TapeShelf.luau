@@ -70,7 +70,7 @@ local function showList(owners: { any })
 			order += 1
 			local userId, index = owner.userId, tape.index
 			Ui.quiet(
-				`{stars(tape.stars or 0)}  -{tape.depth}  {tape.by or ""}`,
+				`{stars(tape.stars or 0)}  {if tape.site == "depot" then "DEPOT " else ""}-{tape.depth}  {tape.by or ""}`,
 				{ Size = UDim2.new(1, -8, 0, 26), LayoutOrder = order },
 				listFrame,
 				function()

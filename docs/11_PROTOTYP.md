@@ -1,6 +1,6 @@
 # 11. Zmiana: jak ją uruchomić i co sprawdzić
 
-Stan na 2026-11-20. Gałąź `prototype-shift`. Etap 0 z `09_GDD_V2.md` §12 (prototyp) i kod Etapu 1 (alfa), razem z windami w lobby i teleportem. Misja 001 jest nietknięta.
+Stan na 2026-11-27. Gałąź `prototype-shift`. Etap 0 z `09_GDD_V2.md` §12 (prototyp) i kod Etapu 1 (alfa), razem z windami w lobby i teleportem. Misja 001 jest nietknięta.
 
 ## 1. Co jest w grze
 
@@ -129,7 +129,35 @@ Wszystko poniżej to wygląd. Reguły gry, liczby i testy logiki się nie zmieni
 - **Lobby:** obie kabiny wind mają to samo wnętrze co winda w zmianie. Od strony hali mają stalowe portale, mosiężny próg i przyciski przywołania. Nad tablicami rekordów wiszą lampki, a halę wykańczają gzyms pod sufitem i belki stropowe. W lobby nie ma już żadnego miejsca, które migocze (wcześniej były 4, w narożnikach kabin).
 - **Sprawdzone bez Studio:** `lune run audit_map shift [liczba ziaren]` buduje windę i piętra −1…−5 z wielu ziaren, razem z anomaliami i tym, co widać tylko w kamerze, i szuka migotania. Na 80 piętrach migocze tylko tam, gdzie generator postawił dwie anomalie prawie w tym samym miejscu (to dane rozgrywki, nie wygląd). Piętro ma 680–1000 części (Misja 001 ma 1637).
 
-**Czego jeszcze nie ma:** drugiej lokacji (Zajezdnia, §8 GDD), cotygodniowego Seansu (§9), ręcznie robionych modeli Kadrowego, Statysty i widowni, własnych dźwięków, ikony i miniatur (§12, Etap 2).
+### Druga lokacja: Zajezdnia 17, dodane 2026-11-27
+
+Druga lokacja z §8 GDD (Etap 2), na podstawie szkicu `08_MISJA_002.md`: nocna zajezdnia linii 17.
+
+- **Wybór w windzie:** na wschodniej ścianie kabiny, za poręczą, jest mosiężny przełącznik linii z gałką („Change line”). Działa tylko przed pierwszym zjazdem i przełącza między JUTRZENKA i DEPOT 17. Zajezdnia otwiera się od **rangi 3**. Jak przy głębokości liczy się najwyższa ranga w windzie, więc weteran zabiera znajomych. Pierwsza zmiana jest zawsze w Domu Kultury. Gdy gracz, który mógł wybrać zajezdnię, wyjdzie przed zjazdem, winda wraca do Domu Kultury. Wybór zostaje na następną zmianę. HUD pokazuje linię nad normą.
+- **Pomieszczenia** (`Core/Sites`): zatoki z autobusami, warsztat, myjnia, dyspozytornia i szatnia kierowców. Lista drużyny nazywa je po swojemu („a bus bay”, „the wash bay”…).
+- **Co zmienia się w grze:**
+  - Autobusy w zatokach (do czterech na pokój) są wysokie i nieprzezroczyste także dla kamery. Kadrowy, Statysta i Bileter mogą podejść za nimi niewidziani, a ty możesz się za nimi schować.
+  - **Dubler** chodzi już od piętra −2, a nie od −3.
+  - Norma, mnożniki i wartości anomalii są te same, więc zajezdnia jest trudniejsza, ale nie płaci więcej.
+- **Pięć wyglądów** (`World/FloorLooks`):
+  - **−1:** zajezdnia w dzień, z pomalowanym blokiem, żółtą poręczą, liniami zatok i świetlówkami.
+  - **−2:** ta sama zajezdnia nocą, z sodowymi żarówkami, z których połowa nie świeci.
+  - **−3:** warsztaty pod zajezdnią, cegła i olej.
+  - **−4:** parking do góry nogami: autobusy i beczki wiszą u sufitu.
+  - **−5:** pętla linii 17, kafle i zielonkawe, buczące światło. Numer przy windzie to „17”, nie „−5”.
+- **Meble:** autobusy z tablicą „17 DEPOT”, opony, beczki z plamą oleju, stół warsztatowy z imadłem, silnik na stojaku i szczotki myjni w bramie.
+- **Pokoje specjalne zajezdni:**
+  - **Autobus przegubowy linii 17** stoi przy ścianie zatoki. W środku pali się światło i widać puste fotele. W kamerze siedzi w nim 17 pasażerów, a jedno miejsce przy oknie jest wolne.
+  - **Tablica dyspozytorni** z odjazdami linii 17, wśród nich kurs 23:17 „na życzenie Biura”, i zegar stojący na 23:17. Przed tablicą jest rząd krzeseł. W kamerze czekają na nich kierowcy, a na jednym wolnym krześle leży czapka.
+  - Druga winda, która się nie otwiera, jest w obu lokacjach.
+  - Oba pokoje stoją przy ścianie bez drzwi, a generator odsuwa od nich anomalie (`FloorGen.WALL_SPECIAL_CLEAR`). Anomalia tygodnia nie pojawia się w tych pokojach.
+- **Taśmy pamiętają lokację:** taśma zmiany i taśmy w Archiwum odtwarzają się w tej lokacji, w której je nagrano, także na telewizorze w lobby. Dom Kultury buduje się z tego samego ziarna dokładnie tak jak przedtem, więc stare taśmy się nie zmieniają.
+- **Analityka:** `ShiftDescend` dostaje lokację w pierwszym polu własnym.
+- **Sprawdzone bez Studio:**
+  - 5 nowych testów (`tests/Sites.spec.luau`): Dom Kultury bez zmian, każde piętro zajezdni ma dostęp do wszystkich pomieszczeń, pokoje specjalne stoją przy ścianie bez drzwi i z dala od anomalii, ranga 3, lokacja na taśmie.
+  - Audyt `lune run audit_map shift [ziarna] [hall|depot]` buduje teraz obie lokacje prawdziwym kodem. Działa też w CI przy każdym pushu i wypisuje każde znalezisko raz, z liczbą pięter, na których wystąpiło.
+
+**Czego jeszcze nie ma:** cotygodniowego Seansu (§9), ręcznie robionych modeli Kadrowego, Statysty i widowni, własnych dźwięków, ikony i miniatur (§12, Etap 2). Kanar z `08_MISJA_002.md` nie wszedł do zajezdni: zagrożenia są te same co w Domu Kultury.
 
 ## 2. Jak uruchomić (bez instalowania czegokolwiek)
 
@@ -181,6 +209,15 @@ Lokalnie, z narzędziami z `rokit.toml`: `python scripts/check.py`, potem `build
 - [ ] Winda: lampka bieżącego piętra na panelu, tabliczka PERSONS, numer nad portalem na zewnątrz. Przyciski UP i DOWN działają jak wcześniej.
 - [ ] Lobby: wnętrza obu kabin, portale wind, lampki nad tablicami rekordów, gzyms i belki. Czy przewodnik nadal rozpoznaje, że stoisz w kabinie?
 - [ ] Telefon (albo Studio z niższą jakością grafiki): czy na −3…−5 da się coś przeczytać i ile jest FPS na najcięższym piętrze (−2)?
+
+**Zajezdnia 17.** Szybki dostęp w Studio: ustaw w Workspace `DevPauseRegistrar` = true. Rangę 3 można wbić zmianami albo tymczasowo obniżyć `rank` zajezdni w `src/shared/Core/Sites.luau`.
+- [ ] Gałka przełącznika linii w windzie reaguje na E, a tabliczka pokazuje JUTRZENKA / DEPOT 17. Poniżej rangi 3 przychodzi komunikat „opens at rank 3”.
+- [ ] Na każdym piętrze od −1 do −5 widać, że to zajezdnia. Na −5 przy windzie jest „17”.
+- [ ] Autobusy: czy stoją na kołach (na −4 wiszą przy suficie), czy tablica „17 DEPOT” jest na przodzie, a nie z tyłu, i czy da się je obejść.
+- [ ] Autobus przegubowy: czy przez szyby widać fotele, a w kamerze pasażerów. Czy fotele nie wystają przez karoserię i czy kierownica stoi sensownie.
+- [ ] Tablica dyspozytorni jest czytelna, a czapka leży na krześle, a nie w nim albo nad nim.
+- [ ] Na −2 w zajezdni Dubler już chodzi.
+- [ ] Taśma nagrana w zajezdni odtwarza się w zajezdni (na ekranie wypłaty i na telewizorze w lobby).
 
 **Potem, czy jest fajne** (progi z GDD §12):
 - [ ] Czy po zmianie testerzy sami chcą zagrać kolejną? (cel: co najmniej 60%)

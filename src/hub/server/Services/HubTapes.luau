@@ -56,6 +56,7 @@ local function summaries(viewer: Player): { any }
 				index = index,
 				stars = tape.stars,
 				depth = tape.depth,
+				site = tape.site,
 				rarity = tape.rarity,
 				by = tape.by,
 				at = tape.at,
