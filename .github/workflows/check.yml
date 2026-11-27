@@ -48,6 +48,21 @@ jobs:
           fi
           exit "$status"
 
+      # Builds the lift and floors -1..-5 of every site headlessly with the real building code
+      # (lune/audit_map.luau). A crash fails the run; z-fights and buried props are reported.
+      - name: Shift map audit
+        run: |
+          set +e
+          lune run audit_map shift 4 > audit.log 2>&1
+          status=$?
+          report=$( (grep -E "^shift:|error|Error|z-fights" audit.log | head -40; tail -c 2500 audit.log) | sed -e 's/%/%25/g' | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          if [ "$status" -eq 0 ]; then
+            echo "::notice title=audit::$report"
+          else
+            echo "::error title=audit::$report"
+          fi
+          exit "$status"
+
       # When formatting is all that is wrong, post the exact fix as annotations, so it can be
       # applied with `git apply` on a machine that has no stylua.
       - name: Post the formatting fix

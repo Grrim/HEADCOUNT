@@ -9,6 +9,18 @@
 --   lift        a second lift door on a wall of an ordinary room, shut, its indicator lit,
 --               counting people in a cabin that is not yours. It never opens.
 --
+-- Depot 17 (Core/Sites) has its own two:
+--
+--   bus     line 17's articulated bus parked along a wall, lit inside. Through the lens all its
+--           seats but one are taken: seventeen passengers and a free seat by a window
+--           (docs/08_MISJA_002.md).
+--   roster  the dispatch board, with a run at 23:17 that no city timetable has, and a row of
+--           chairs facing it. Through the lens the night's drivers wait on all of them but one,
+--           where a driver's cap lies.
+--
+-- Both stand against their wall the room's width; Core/FloorGen keeps the room's figures clear of
+-- it (FloorGen.WALL_SPECIAL_CLEAR).
+--
 -- What only a lens shows goes in a "LensOnly" folder, built invisible (the client's Atmosphere
 -- controller shows it when the lens is up) or visible when building for a tape. Nothing here
 -- scores or moves; the anomalies of the room are the usual ones.
@@ -453,6 +465,174 @@ local function otherLift(ctx: Ctx, side: string): { [number]: boolean }
 	}
 end
 
+-- The face of a part that looks along (lx, lz) of the special's frame.
+local function faceAlong(side: string, lx: number, lz: number): Enum.NormalId
+	local wx, wz = RoomLayout.toWorld(lx, lz, side)
+	if wx > 0.5 then
+		return Enum.NormalId.Right
+	elseif wx < -0.5 then
+		return Enum.NormalId.Left
+	elseif wz > 0.5 then
+		return Enum.NormalId.Back
+	end
+	return Enum.NormalId.Front
+end
+
+local BUS_CREAM = rgb(218, 204, 162)
+local BUS_RED = rgb(164, 42, 36)
+local BUS_GLASS = rgb(40, 52, 58)
+local LED = rgb(255, 170, 40)
+
+-- The articulated bus: two bodies and the bellows between, along the wall (+Z), nose at +X.
+local function bus(ctx: Ctx, side: string): { [number]: boolean }
+	local near, far = 10.4, 16.8
+	local floorTop = 1
+	local layer = lensLayer(ctx)
+	local function part(
+		name: string,
+		x0: number,
+		y0: number,
+		z0: number,
+		x1: number,
+		y1: number,
+		z1: number,
+		color: Color3,
+		material: Enum.Material?
+	): Part
+		return box(ctx, side, name, x0, y0, z0, x1, y1, z1, color, material)
+	end
+	part("BusFloor", -15, 0.6, near, 15, floorTop, far, Palette.Ink)
+	for _, wall in { { near, near + 0.2 }, { far - 0.2, far } } do
+		part("BusSkirt", -15, floorTop, wall[1], 15, 4.2, wall[2], BUS_CREAM, M.Metal)
+		part("BusUpper", -15, 6.8, wall[1], 15, 8, wall[2], BUS_CREAM, M.Metal)
+		local glass = part(
+			"BusWindow",
+			-14.8,
+			4.2,
+			wall[1] + 0.07,
+			14.8,
+			6.8,
+			wall[2] - 0.07,
+			BUS_GLASS,
+			M.Glass
+		)
+		glass.Transparency = 0.45
+		for _, u in { -15, -11.4, -7.8, -4.2, 3.6, 7.2, 10.8, 14.7 } do
+			part("BusPillar", u, 4.2, wall[1], u + 0.3, 6.8, wall[2], BUS_CREAM, M.Metal)
+		end
+	end
+	-- The red band along the side that faces the room.
+	part("BusStripe", -14.9, 3.2, near - 0.1, 14.9, 3.8, near, BUS_RED)
+	part("BusRoof", -15, 8, near, 15, 8.4, far, rgb(186, 182, 170), M.Metal)
+	part("BusRear", -15.2, floorTop, near, -15, 8, far, BUS_CREAM, M.Metal)
+	part("BusNose", 15, floorTop, near, 15.2, 4.2, far, BUS_CREAM, M.Metal)
+	local screen =
+		part("BusWindscreen", 15.05, 4.2, near + 0.2, 15.15, 7.4, far - 0.2, BUS_GLASS, M.Glass)
+	screen.Transparency = 0.45
+	local destination = part("BusDestination", 15, 7.4, near, 15.2, 8, far, Palette.Ink)
+	local text = Build.label(destination, faceAlong(side, 1, 0), "17  DEPOT", LED)
+	text.Font = Enum.Font.Arcade
+	local route = part("BusRouteSign", 5, 7, near - 0.12, 9, 7.8, near, Palette.Ink)
+	Build.label(route, faceToRoom(side), "17", LED).Font = Enum.Font.Arcade
+	-- The bellows of the joint, ribbed, a little proud of the bodies.
+	for index = 0, 4 do
+		local u = -0.5 + index * 0.25
+		part("BusBellows", u - 0.1, floorTop, near - 0.15, u + 0.1, 7.9, far + 0.15, Palette.Ink, M.Fabric)
+	end
+	for _, u in { -11, 2, 11 } do
+		for _, wall in { near + 0.1, far - 0.1 } do
+			local wheel = placeAt(ctx, side, u, wall, 1, 0, 1.1)
+			Build.piece(
+				ctx.folder,
+				"BusWheel",
+				wheel * CFrame.Angles(0, math.pi / 2, 0),
+				Vector3.new(0.7, 2.2, 2.2),
+				rgb(30, 30, 30),
+				M.Rubber,
+				Enum.PartType.Cylinder
+			)
+		end
+	end
+	local strip = part("BusLight", -13, 7.7, 13.4, 13, 7.9, 13.8, Palette.Bulb, M.Neon)
+	FloorDress.light(strip, Palette.Bulb, 0.6, 12)
+
+	-- Two rows of seats facing the nose, nine a side; the driver's cab at the nose stays empty.
+	local seats = {}
+	for _, lz in { 12, 15.2 } do
+		for _, lx in { -13.6, -11, -8.4, -5.8, -3.2, 2, 4.6, 7.2, 9.8 } do
+			table.insert(seats, { lx, lz })
+		end
+	end
+	local free = ctx.rng:NextInteger(1, #seats)
+	for index, seat in seats do
+		local cf = placeAt(ctx, side, seat[1], seat[2], 1, 0, floorTop)
+		Props.place(ctx.folder, "Chair", cf, 1.5).CastShadow = false
+		if index ~= free then
+			Props.sitter(layer, cf, index + ctx.rng:NextInteger(0, 2))
+		end
+	end
+	local wheel = placeAt(ctx, side, 13.6, 15, 1, 0, 4.2)
+	Build.piece(
+		ctx.folder,
+		"SteeringWheel",
+		wheel * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.6),
+		Vector3.new(0.12, 1.4, 1.4),
+		Palette.Ink,
+		M.SmoothPlastic,
+		Enum.PartType.Cylinder
+	)
+
+	solid(ctx, side, -15.2, near - 0.15, 15.2, far + 0.15, 8.4)
+	hideForEye(ctx, layer)
+	return {
+		[BESIDE[side][1]] = true,
+		[BESIDE[side][2]] = true,
+	}
+end
+
+-- The dispatch board on the wall, and the drivers' chairs facing it.
+local function roster(ctx: Ctx, side: string): { [number]: boolean }
+	local wall = INNER
+	local layer = lensLayer(ctx)
+	box(ctx, side, "BoardFrame", -6.2, 3.2, wall - 0.3, 6.2, 9.4, wall, Palette.WoodDark, M.Wood)
+	local board = box(ctx, side, "Board", -5.9, 3.5, wall - 0.4, 5.9, 9.1, wall - 0.3, rgb(30, 44, 38))
+	local text = Build.label(
+		board,
+		faceToRoom(side),
+		"LINE 17   DEPARTURES\n\n22:41   DEPOT\n22:59   DEPOT\n23:17   DEPOT *\n23:35   DEPOT\n\n* EXTRA RUN, AT THE BUREAU'S REQUEST",
+		rgb(226, 222, 200)
+	)
+	text.Font = Enum.Font.SpecialElite
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	-- The dispatcher's clock over it, stopped at the extra run.
+	local clock = box(ctx, side, "DispatchClock", -1.2, 9.8, wall - 0.25, 1.2, 11.2, wall, Palette.Paper)
+	Build.label(clock, faceToRoom(side), "23:17", Palette.Ink).Font = Enum.Font.Code
+
+	local chairs = { -3.6, -1.8, 0, 1.8, 3.6 }
+	local free = ctx.rng:NextInteger(1, #chairs)
+	for index, lx in chairs do
+		local cf = placeAt(ctx, side, lx, 11.6, 0, 1)
+		Props.place(ctx.folder, "Chair", cf, 1.5).CastShadow = false
+		if index == free then
+			-- A driver's cap on the seat nobody is in.
+			local cap = cf * CFrame.new(0, 1.75, 0)
+			Build.piece(ctx.folder, "Cap", cap, Vector3.new(1, 0.4, 1), rgb(36, 44, 70), M.Fabric)
+			Build.piece(
+				ctx.folder,
+				"CapPeak",
+				cap * CFrame.new(0, -0.15, -0.6),
+				Vector3.new(0.9, 0.08, 0.4),
+				Palette.Ink
+			)
+		else
+			Props.sitter(layer, cf, index + ctx.rng:NextInteger(0, 2))
+		end
+	end
+	solid(ctx, side, -4.4, 10.8, 4.4, 12.4, 1.6)
+	hideForEye(ctx, layer)
+	return {}
+end
+
 -- Builds the special in its room and returns the corners of the room it uses, which the usual
 -- furniture then leaves alone.
 function SpecialRooms.build(roomCtx: Ctx, special: FloorGen.Special): { [number]: boolean }
@@ -467,6 +647,10 @@ function SpecialRooms.build(roomCtx: Ctx, special: FloorGen.Special): { [number]
 		return meeting(ctx, special.side)
 	elseif special.kind == "lift" then
 		return otherLift(ctx, special.side)
+	elseif special.kind == "bus" then
+		return bus(ctx, special.side)
+	elseif special.kind == "roster" then
+		return roster(ctx, special.side)
 	end
 	return {}
 end

@@ -20,6 +20,7 @@ local Highlight = require(ReplicatedStorage.Shared.Core.Highlight)
 local Nights = require(ReplicatedStorage.Shared.Core.Nights)
 local Records = require(ReplicatedStorage.Shared.Core.Records)
 local Shift = require(ReplicatedStorage.Shared.Core.Shift)
+local Sites = require(ReplicatedStorage.Shared.Core.Sites)
 local Wallet = require(ReplicatedStorage.Shared.Core.Wallet)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RateLimit = require(ReplicatedStorage.Shared.Core.RateLimit)
@@ -109,6 +110,7 @@ local function considerHighlight(
 		track = Highlight.pack(samples, first, last),
 		guided = session.guided or nil,
 		weekly = if session.weekly then session.weekly.kind else nil,
+		site = if session.site ~= Sites.DEFAULT then session.site else nil,
 	}
 end
 

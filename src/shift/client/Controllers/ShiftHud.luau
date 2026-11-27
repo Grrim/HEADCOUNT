@@ -147,7 +147,11 @@ local function render()
 		)
 	local depth = state.depth or 0
 	local multiplier = state.multiplier or 1
-	floorLabel.Text = if depth == 0 then depthText(0) else `{depthText(depth)}   x{multiplier}`
+	-- Where the lift goes (Core/Sites), so a crew always knows which building it is in.
+	local site = if typeof(state.siteName) == "string" then state.siteName else "JUTRZENKA"
+	floorLabel.Text = if depth == 0
+		then `{depthText(0)}   LINE: {site}`
+		else `{site}   {depthText(depth)}   x{multiplier}`
 	local quota = math.max(1, state.quota or 1)
 	local banked = state.banked or 0
 	local carried = state.carried or 0
@@ -570,7 +574,7 @@ local function build()
 
 	local top = Ui.frame({
 		Position = UDim2.fromOffset(18, 18),
-		Size = UDim2.fromOffset(340, 64),
+		Size = UDim2.fromOffset(380, 64),
 		BackgroundTransparency = 0.35,
 	}, gui)
 	Ui.pad(top, 12, 8)

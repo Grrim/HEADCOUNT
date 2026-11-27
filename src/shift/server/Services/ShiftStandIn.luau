@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Game)
+local Sites = require(ReplicatedStorage.Shared.Core.Sites)
 local StandIn = require(ReplicatedStorage.Shared.Core.StandIn)
 
 local ShiftStandIn = {}
@@ -66,10 +67,11 @@ function ShiftStandIn.stop()
 	end
 end
 
--- A new floor: from the Stand-ins' depth down, everyone's past starts when the doors open.
-function ShiftStandIn.setFloor(depth: number)
+-- A new floor: from the Stand-ins' depth down, everyone's past starts when the doors open. Some
+-- sites (Core/Sites: Depot 17) bring them up a floor earlier.
+function ShiftStandIn.setFloor(depth: number, site: string?)
 	ShiftStandIn.stop()
-	if depth < CFG.StandInFromDepth then
+	if depth < (Sites.get(site).standInFrom or CFG.StandInFromDepth) then
 		return
 	end
 	for _, player in Players:GetPlayers() do

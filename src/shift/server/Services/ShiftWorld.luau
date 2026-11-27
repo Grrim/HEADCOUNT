@@ -6,6 +6,9 @@
 -- the PERSONS sign over the doors, the Bureau's notices on the walls, and on every landing a steel
 -- portal with the depth over it. Its lamp grows dimmer and warmer the deeper it goes.
 --
+-- On the east wall, past the handrail, the line selector: before the first ride the crew picks
+-- where the lift goes (Core/Sites), the Community Hall or Depot 17.
+--
 -- The lift never moves. It sits south of z = 0 and opens north into the start room; a ride clears
 -- the floor outside the closed doors and builds the next one in its place.
 local Lighting = game:GetService("Lighting")
@@ -31,12 +34,14 @@ ShiftWorld.map = nil :: Folder?
 ShiftWorld.floorFolder = nil :: Folder?
 ShiftWorld.upPrompt = nil :: ProximityPrompt?
 ShiftWorld.downPrompt = nil :: ProximityPrompt?
+ShiftWorld.sitePrompt = nil :: ProximityPrompt?
 ShiftWorld.spawnCFrame = CFrame.new(0, 3, -7)
 
 local doorLeft: Part
 local doorRight: Part
 local indicator: TextLabel
 local outsideIndicator: TextLabel
+local siteLabel: TextLabel
 local liftLight: PointLight
 local floorLamps: { [string]: BasePart } = {}
 local doorProgress = 1
@@ -50,8 +55,8 @@ local UNLIT = rgb(70, 64, 56)
 -- The floors on the control panel, top to bottom.
 local PANEL_FLOORS = { "0", "-1", "-2", "-3", "-4", "-5" }
 
-local function lookFor(depth: number): FloorBuild.Look
-	return FloorBuild.look(depth)
+local function lookFor(depth: number, site: string?): FloorBuild.Look
+	return FloorBuild.look(depth, site)
 end
 
 -- Behind the door leaves (they sit at z -1.2..-0.8), so nobody in the doorway counts as aboard.
@@ -85,6 +90,14 @@ function ShiftWorld.setIndicator(depthText: string, persons: number)
 		lamp.Color = if on then LIT else UNLIT
 		lamp.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
+end
+
+-- What the line selector shows: the site's name, and whether this crew may pick it.
+function ShiftWorld.setSite(name: string, note: string?)
+	siteLabel.Text = if note then `LINE
+{name}
+{note}` else `LINE
+{name}`
 end
 
 function ShiftWorld.setLiftLight(on: boolean)
@@ -379,6 +392,32 @@ local function buildLift(map: Folder)
 		signText(tag, Enum.NormalId.Left, Palette.Paper, Enum.Font.Code).Text = label[2] :: string
 	end
 
+	-- The line selector: a brass plate with the line's name and a knob that turns it.
+	Build.decor(lift, "LineSelector", 5.7, 4.2, -9.4, 5.88, 6.6, -6.4, BRASS, Enum.Material.Metal)
+	local face = Build.decor(lift, "LineFace", 5.66, 4.9, -9.2, 5.7, 6.4, -6.6, Palette.Ink)
+	siteLabel = signText(face, Enum.NormalId.Left, Palette.LampLit, Enum.Font.Code)
+	local knob = Build.box(
+		lift,
+		"LineKnob",
+		5.45,
+		4.35,
+		-8.2,
+		5.7,
+		4.75,
+		-7.6,
+		Palette.Crt,
+		Enum.Material.Neon
+	)
+	knob.CanCollide = false
+	local sitePrompt = Instance.new("ProximityPrompt")
+	sitePrompt.ActionText = "Change line"
+	sitePrompt.ObjectText = "Line selector"
+	sitePrompt.MaxActivationDistance = 8
+	sitePrompt.HoldDuration = 0.3
+	sitePrompt.RequiresLineOfSight = false
+	sitePrompt.Parent = knob
+	ShiftWorld.sitePrompt = sitePrompt
+
 	handrail(lift, -5.5, -11.5, -1.4, -5.88)
 	handrail(lift, 5.5, -11.5, -5.8, 5.88)
 	Build.piece(
@@ -429,12 +468,12 @@ function ShiftWorld.buildFloor(floor: FloorGen.Floor, seed: number)
 	local folder = FloorBuild.build(floor, seed)
 	folder.Parent = ShiftWorld.map
 	ShiftWorld.floorFolder = folder
-	ShiftWorld.applyDepth(floor.depth)
+	ShiftWorld.applyDepth(floor.depth, floor.site)
 end
 
 -- The air and grade of a depth (World/FloorLooks): each floor down is darker and stranger.
-function ShiftWorld.applyDepth(depth: number)
-	local look = lookFor(depth)
+function ShiftWorld.applyDepth(depth: number, site: string?)
+	local look = lookFor(depth, site)
 	Lighting.Ambient = look.ambient
 	Lighting.OutdoorAmbient = look.outdoor
 	Lighting.ExposureCompensation = look.exposure
@@ -469,6 +508,7 @@ function ShiftWorld.init()
 	ShiftWorld.map = map
 	buildLift(map)
 	ShiftWorld.setIndicator("0", 0)
+	ShiftWorld.setSite("JUTRZENKA")
 end
 
 return ShiftWorld

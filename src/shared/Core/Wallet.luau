@@ -16,6 +16,7 @@ local Pass = require("./Pass")
 local Rank = require("./Rank")
 local PassConfig = require("../Config/Pass")
 local Quests = require("./Quests")
+local Sites = require("./Sites")
 
 local Wallet = {}
 
@@ -44,6 +45,8 @@ export type Tape = {
 	guided: boolean?,
 	-- The week's anomaly kind on that floor (FloorGen's `weekly`).
 	weekly: string?,
+	-- Where it was shot (Core/Sites), when not the Community Hall.
+	site: string?,
 }
 
 export type Data = {
@@ -251,6 +254,7 @@ function Wallet.readTape(raw: any): Tape?
 		track = table.clone(raw.track),
 		guided = raw.guided == true or nil,
 		weekly = if raw.weekly == "standing" or raw.weekly == "watcher" then raw.weekly else nil,
+		site = if raw.site ~= Sites.DEFAULT and Sites.valid(raw.site) then raw.site else nil,
 	}
 end
 

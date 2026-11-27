@@ -63,7 +63,8 @@ function TapeView.play(screen: Frame, tape: any): (() -> ())?
 		tape.seed,
 		tape.depth,
 		tape.guided == true,
-		if typeof(tape.weekly) == "string" then tape.weekly else nil
+		if typeof(tape.weekly) == "string" then tape.weekly else nil,
+		if typeof(tape.site) == "string" then tape.site else nil
 	)
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport

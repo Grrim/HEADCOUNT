@@ -35,8 +35,9 @@ FloorBuild.ROOM_HEIGHT = ROOM_HEIGHT
 
 export type Look = FloorLooks.Look
 
-function FloorBuild.look(depth: number): Look
-	return FloorLooks.get(depth)
+-- The look of a depth in a site (Core/Sites' id; the Community Hall when nil).
+function FloorBuild.look(depth: number, site: string?): Look
+	return FloorLooks.get(depth, site)
 end
 
 local rgb = Color3.fromRGB
@@ -409,8 +410,9 @@ local function waymarks(ctx: FloorDress.Ctx, open: { [string]: boolean })
 	local east = if open.east then inner else 0
 	local south = if open.south then -inner else 0
 	local north = if open.north then inner else 0
-	if look.name == "stores" then
-		local lane = rgb(196, 160, 52)
+	-- Painted lanes: the tape stores' aisles, the depot's bay lines.
+	if look.name == "stores" or (look.site == "depot" and look.name ~= "terminus") then
+		local lane = if look.site == "depot" then rgb(222, 186, 58) else rgb(196, 160, 52)
 		for _, off in { -3.4, 3.4 } do
 			if west < east then
 				FloorDress.block(ctx, "LaneLine", west, 0, off - 0.12, east, 0.03, off + 0.12, lane)
@@ -569,7 +571,7 @@ end
 function FloorBuild.build(floor: FloorGen.Floor, seed: number, lensView: boolean?): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = "Floor"
-	local look = FloorBuild.look(floor.depth)
+	local look = FloorBuild.look(floor.depth, floor.site)
 	local rng = Random.new(seed * 31 + floor.depth)
 
 	for _, link in floor.links do

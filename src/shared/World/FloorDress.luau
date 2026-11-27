@@ -159,7 +159,9 @@ end
 
 local function plant(ctx: Ctx, x: number, z: number)
 	FloorDress.block(ctx, "PlantPot", x - 0.7, 0, z - 0.7, x + 0.7, 1.1, z + 0.7, POT)
-	local leaf = if ctx.look.name == "lobby" then DEAD_LEAF else LEAF
+	local leaf = if ctx.look.name == "lobby" or ctx.look.name == "terminus"
+		then DEAD_LEAF
+		else LEAF
 	for index = 0, 2 do
 		local spread = 0.9 - index * 0.25
 		local y = 1.1 + 2.6 * (index + 1) / 3
@@ -660,6 +662,159 @@ GROUPS.reception = {
 	end,
 }
 
+-- Depot 17 (Core/Sites). A cylinder in room coordinates: `axis` is the way its round faces look
+-- ("x", "y" or "z"). On an inverted floor its height is mirrored like a block's.
+local function cylinder(
+	ctx: Ctx,
+	name: string,
+	x: number,
+	y: number,
+	z: number,
+	length: number,
+	diameter: number,
+	axis: string,
+	color: Color3,
+	material: Enum.Material?
+): Part
+	local turn = if axis == "y"
+		then CFrame.Angles(0, 0, math.pi / 2)
+		elseif axis == "z" then CFrame.Angles(0, math.pi / 2, 0)
+		else CFrame.identity
+	local height = if ctx.look.inverted then H - y else y
+	return Build.piece(
+		ctx.folder,
+		name,
+		CFrame.new(ctx.cx + x, height, ctx.cz + z) * turn,
+		Vector3.new(length, diameter, diameter),
+		color,
+		material,
+		Enum.PartType.Cylinder
+	)
+end
+
+local BUS_CREAM = rgb(218, 204, 162)
+local BUS_RED = rgb(164, 42, 36)
+local BUS_GLASS = rgb(34, 44, 50)
+local RUBBER = rgb(30, 30, 30)
+local LED = rgb(255, 170, 40)
+local DEPOT_YELLOW = rgb(222, 178, 44)
+
+-- A short city bus of line 17, nose towards the middle of the room. It is the depot's point: a
+-- bus is tall enough to hide whatever walks behind it, from the lens too.
+GROUPS.bus = {
+	hx = 6.4,
+	hz = 3,
+	build = function(ctx, x, z, sx)
+		FloorDress.block(ctx, "BusBody", x - 6, 0.9, z - 2.6, x + 6, 3.8, z + 2.6, BUS_CREAM, M.Metal)
+		FloorDress.block(ctx, "BusStripe", x - 5.9, 3, z - 2.7, x + 5.9, 3.5, z + 2.7, BUS_RED)
+		local glass =
+			FloorDress.block(ctx, "BusGlass", x - 5.9, 3.8, z - 2.5, x + 5.9, 5.6, z + 2.5, BUS_GLASS, M.Glass)
+		glass.Reflectance = 0.15
+		-- Pillars between the windows; the ones at the ends close the bus off.
+		for _, u in { -6, -3.15, -0.15, 2.85, 5.7 } do
+			FloorDress.block(ctx, "BusPillar", x + u, 3.8, z - 2.6, x + u + 0.3, 5.6, z + 2.6, BUS_CREAM, M.Metal)
+		end
+		local roof = FloorDress.block(ctx, "BusRoof", x - 6, 5.6, z - 2.6, x + 6, 6.4, z + 2.6, BUS_CREAM, M.Metal)
+		-- The destination over the windscreen, on the end that faces the middle of the room.
+		local nose = if sx > 0 then Enum.NormalId.Left else Enum.NormalId.Right
+		local sign = Build.label(roof, nose, "17  DEPOT", LED)
+		sign.Font = Enum.Font.Arcade
+		sign.BackgroundTransparency = 0
+		sign.BackgroundColor3 = Palette.Ink
+		for _, u in { -4, 4 } do
+			for _, side in { -1, 1 } do
+				cylinder(ctx, "BusWheel", x + u, 0.95, z + side * 2.5, 0.6, 1.9, "z", RUBBER)
+			end
+		end
+		FloorDress.solid(ctx, x - 6, z - 2.7, x + 6, z + 2.7, 6.4)
+	end,
+}
+
+-- Spare tyres in two stacks.
+GROUPS.tyres = {
+	hx = 2.1,
+	hz = 2.1,
+	build = function(ctx, x, z)
+		for index, stack in { { -0.85, -0.6, 3 }, { 0.85, 0.75, 2 } } do
+			for level = 0, stack[3] - 1 do
+				cylinder(ctx, "Tyre", x + stack[1], 0.4 + level * 0.8, z + stack[2], 0.8, 2.3, "y", RUBBER)
+			end
+			local hub = if index == 1 then GREY_METAL else rgb(90, 92, 94)
+			local top = 0.4 + (stack[3] - 1) * 0.8
+			cylinder(ctx, "TyreHub", x + stack[1], top, z + stack[2], 0.84, 1.1, "y", hub, M.Metal)
+		end
+		FloorDress.solid(ctx, x - 2, z - 1.8, x + 2, z + 1.9, 2.4)
+	end,
+}
+
+-- Oil drums, and the stain they leave.
+local DRUMS = { rgb(40, 72, 132), rgb(150, 44, 36), rgb(120, 74, 44) }
+
+GROUPS.drums = {
+	hx = 2.2,
+	hz = 2.2,
+	build = function(ctx, x, z)
+		for _, at in { { -1.1, -0.5 }, { 1, -0.6 }, { -0.05, 1.15 } } do
+			local color = DRUMS[ctx.rng:NextInteger(1, #DRUMS)]
+			cylinder(ctx, "Drum", x + at[1], 1.45, z + at[2], 2.9, 1.9, "y", color, M.Metal)
+		end
+		FloorDress.block(ctx, "OilStain", x - 2, 0, z - 2, x + 0.6, 0.02, z - 0.4, Palette.Ink)
+		FloorDress.solid(ctx, x - 2.1, z - 1.6, x + 2, z + 2.1, 2.9)
+	end,
+}
+
+-- A workbench with a vice and a red toolbox.
+GROUPS.workbench = {
+	hx = 3.6,
+	hz = 1.6,
+	build = function(ctx, x, z)
+		local wood = rgb(120, 88, 58)
+		FloorDress.block(ctx, "BenchTop", x - 3.2, 2.9, z - 1.1, x + 3.2, 3.2, z + 1.1, wood, M.Wood)
+		for _, u in { -3, 2.7 } do
+			for _, w in { -1.05, 0.75 } do
+				FloorDress.block(ctx, "BenchLeg", x + u, 0, z + w, x + u + 0.3, 2.9, z + w + 0.3, GREY_METAL, M.Metal)
+			end
+		end
+		FloorDress.block(ctx, "BenchShelf", x - 2.95, 0.8, z - 0.95, x + 2.95, 0.95, z + 0.95, wood, M.Wood)
+		FloorDress.block(ctx, "Vice", x + 2.2, 3.2, z - 0.4, x + 2.9, 3.8, z + 0.4, GREY_METAL, M.Metal)
+		FloorDress.block(ctx, "Toolbox", x - 2.4, 3.2, z - 0.5, x - 0.9, 3.9, z + 0.5, BUS_RED, M.Metal)
+		for index = 0, 2 do
+			local u = x - 0.4 + index * 0.7
+			FloorDress.block(ctx, "Spanner", u, 3.2, z - 0.6, u + 0.18, 3.26, z + 0.3, GREY_METAL, M.Metal)
+		end
+		FloorDress.solid(ctx, x - 3.2, z - 1.1, x + 3.2, z + 1.1, 3.2)
+	end,
+}
+
+-- A bus engine out on its stand.
+GROUPS.engine = {
+	hx = 2,
+	hz = 1.6,
+	build = function(ctx, x, z)
+		FloorDress.block(ctx, "EngineStand", x - 1.2, 0, z - 0.9, x + 1.2, 1.8, z + 0.9, Palette.Ink, M.Metal)
+		FloorDress.block(ctx, "Engine", x - 1.4, 1.8, z - 1.1, x + 1.4, 3.6, z + 1.1, rgb(84, 92, 86), M.Metal)
+		cylinder(ctx, "EnginePulley", x + 1.6, 2.8, z, 0.4, 1.2, "x", GREY_METAL, M.Metal)
+		FloorDress.solid(ctx, x - 1.4, z - 1.1, x + 1.8, z + 1.1, 3.6)
+	end,
+}
+
+-- The wash bay's two standing brushes in their gantry.
+GROUPS.brushes = {
+	hx = 2,
+	hz = 4.4,
+	build = function(ctx, x, z)
+		for _, w in { -2.2, 2.2 } do
+			cylinder(ctx, "Brush", x, 4.6, z + w, 8.6, 2.6, "y", rgb(40, 80, 160), M.Fabric)
+		end
+		for _, w in { -1, 1 } do
+			local post = w * 4.3
+			FloorDress.block(ctx, "GantryPost", x - 0.25, 0, z + post - 0.2, x + 0.25, 9.6, z + post + 0.2, DEPOT_YELLOW, M.Metal)
+		end
+		FloorDress.block(ctx, "GantryBeam", x - 0.3, 9.4, z - 4.2, x + 0.3, 9.9, z + 4.2, DEPOT_YELLOW, M.Metal)
+		FloorDress.solid(ctx, x - 1.3, z - 4.4, x + 1.3, z + 4.4, 9.6)
+	end,
+}
+
 local COMMUNITY: { [string]: { string } } = {
 	lobby = { "bench", "plant", "bench", "plant" },
 	hall = { "chairs", "chairs", "piano", "plant" },
@@ -685,8 +840,27 @@ local LOBBY: { [string]: { string } } = {
 	corridor = { "plant", "bench", "shelf", "plant" },
 }
 
+local DEPOT: { [string]: { string } } = {
+	lobby = { "bench", "drums", "bench", "plant" },
+	garage = { "bus", "bus", "drums", "tyres" },
+	workshop = { "workbench", "engine", "tyres", "drums" },
+	washbay = { "brushes", "drums", "brushes", "tyres" },
+	dispatch = { "desk", "desk", "cabinets", "bench" },
+	lockers = { "lockers", "lockers", "bench", "coats" },
+}
+-- The end of the line: benches, dead plants, a bus that went no further.
+local TERMINUS: { [string]: { string } } = {
+	lobby = { "bench", "plant", "bench", "plant" },
+	default = { "bench", "plant", "bus", "drums" },
+}
+
 local function choices(look: FloorLooks.Look, kind: string): { string }
-	if look.name == "stores" then
+	if look.site == "depot" then
+		if look.name == "terminus" then
+			return TERMINUS[kind] or TERMINUS.default
+		end
+		return DEPOT[kind] or DEPOT.garage
+	elseif look.name == "stores" then
 		return STORES[kind] or STORES.default
 	elseif look.name == "lobby" then
 		return LOBBY[kind] or COMMUNITY.hall

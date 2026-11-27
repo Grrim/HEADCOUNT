@@ -400,26 +400,30 @@ if which == "shift" then
 	local FloorBuild = load(game:GetService("ReplicatedStorage").Shared.World.FloorBuild)
 	local Figures = load(game:GetService("ReplicatedStorage").Shared.World.Figures)
 	local seeds = tonumber(process.args[2]) or 12
+	-- Every site (Core/Sites); `lune run audit_map shift 12 depot` audits one of them.
+	local sites = if process.args[3] then { process.args[3] } else { "hall", "depot" }
 	local totalZ, totalB = 0, 0
-	for depth = 1, 5 do
-		for seed = 1, seeds do
-			local floor = FloorGen.generate(seed, depth)
-			-- Built for a tape, so what only a lens shows is visible and audited too, with the
-			-- anomalies' figures (World/Figures) where they stand.
-			local folder = FloorBuild.build(floor, seed, true)
-			for _, spot in floor.spots do
-				local figure =
-					Figures.anomaly(spot.kind, Vector3.new(spot.x, 0, spot.z), seed + spot.id)
-				figure.Parent = folder
+	for _, site in sites do
+		for depth = 1, 5 do
+			for seed = 1, seeds do
+				local floor = FloorGen.generate(seed, depth, nil, nil, site)
+				-- Built for a tape, so what only a lens shows is visible and audited too, with
+				-- the anomalies' figures (World/Figures) where they stand.
+				local folder = FloorBuild.build(floor, seed, true)
+				for _, spot in floor.spots do
+					local figure =
+						Figures.anomaly(spot.kind, Vector3.new(spot.x, 0, spot.z), seed + spot.id)
+					figure.Parent = folder
+				end
+				folder.Parent = map
+				local z, b = audit(map, `shift {site} seed {seed} depth -{depth}`, true)
+				totalZ += z
+				totalB += b
+				folder:Destroy()
 			end
-			folder.Parent = map
-			local z, b = audit(map, `shift seed {seed} depth -{depth}`, true)
-			totalZ += z
-			totalB += b
-			folder:Destroy()
 		end
 	end
-	print(`\nshift: {seeds * 5} floors, {totalZ} z-fights, {totalB} buried`)
+	print(`\nshift: {seeds * 5 * #sites} floors, {totalZ} z-fights, {totalB} buried`)
 else
 	audit(map, which)
 end

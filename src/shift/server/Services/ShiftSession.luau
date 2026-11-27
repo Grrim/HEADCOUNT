@@ -3,6 +3,10 @@
 -- battery, tapes and camera, and what the team can see of each other. Frames and upgrades are
 -- saved per player by ShiftBank.
 --
+-- Before the first ride the crew picks where the lift goes with the selector in the cabin
+-- (Core/Sites): the Community Hall, or Depot 17 from rank 3. A crew picks with the highest rank
+-- aboard, as it rides as deep as that rank allows. A first shift is always the hall.
+--
 -- A camera belongs to whoever holds it. When its owner is cut out of frame it falls where they
 -- stood, with the footage it holds (Core/Shift carries footage per camera); anyone can pick it up
 -- and bring it back in the lift. The lift hands everyone a fresh camera on every ride, and a
@@ -23,6 +27,7 @@ local Quests = require(ReplicatedStorage.Shared.Core.Quests)
 local Rank = require(ReplicatedStorage.Shared.Core.Rank)
 local Records = require(ReplicatedStorage.Shared.Core.Records)
 local Shift = require(ReplicatedStorage.Shared.Core.Shift)
+local Sites = require(ReplicatedStorage.Shared.Core.Sites)
 local Upgrades = require(ReplicatedStorage.Shared.Core.Upgrades)
 local Wallet = require(ReplicatedStorage.Shared.Core.Wallet)
 
@@ -47,15 +52,6 @@ type Kit = {
 	tripods: number,
 }
 
-local ROOM_NAMES = {
-	lobby = "the lift lobby",
-	hall = "the hall",
-	office = "an office",
-	storage = "storage",
-	cloakroom = "the cloakroom",
-	corridor = "a curtained corridor",
-}
-
 local services: { [string]: any }
 local stateRemote: RemoteEvent
 local resultRemote: RemoteEvent
@@ -74,6 +70,9 @@ ShiftSession.guided = false
 -- neither: it is for learning the rules.
 ShiftSession.night = Nights.STANDARD :: Nights.Night
 ShiftSession.weekly = nil :: Nights.Weekly?
+-- Where the lift goes this shift (Core/Sites). Picked in the lift before the first ride, and kept
+-- for the next shift.
+ShiftSession.site = Sites.DEFAULT
 
 local function liveEvents()
 	ShiftSession.night = Nights.tonight(Quests.day(os.time()))
@@ -177,6 +176,8 @@ local function snapshot(notice: string?): { [string]: any }
 		canDescend = Shift.canDescend(shift),
 		maxDepth = shift.limit,
 		guided = ShiftSession.guided,
+		site = ShiftSession.site,
+		siteName = Sites.get(ShiftSession.site).name,
 		night = ShiftSession.night.id,
 		weekly = if ShiftSession.weekly then ShiftSession.weekly.name else nil,
 		notice = notice,
@@ -517,7 +518,7 @@ local function whereOf(player: Player): string
 		return "in the lift"
 	end
 	local kind = floor.rooms[room].kind
-	return `{ROOM_NAMES[kind] or kind} (room {room})`
+	return `{Sites.roomName(floor.site, kind)} (room {room})`
 end
 
 local function ride(down: boolean)
@@ -551,7 +552,8 @@ local function ride(down: boolean)
 			seed,
 			shift.depth,
 			ShiftSession.guided,
-			if weekly then weekly.kind else nil
+			if weekly then weekly.kind else nil,
+			ShiftSession.site
 		)
 		ShiftSession.floor = floor
 		world.buildFloor(floor, seed)
@@ -569,7 +571,7 @@ local function ride(down: boolean)
 		services.ShiftRegistrar.setFloor(floor, shift.depth)
 		services.ShiftExtra.setFloor(floor, shift.depth)
 		services.ShiftUsher.setFloor(floor, shift.depth)
-		services.ShiftStandIn.setFloor(shift.depth)
+		services.ShiftStandIn.setFloor(shift.depth, floor.site)
 	else
 		ShiftSession.floor = nil
 	end
@@ -715,7 +717,7 @@ local function newShift()
 	services.ShiftStandIn.stop()
 	services.ShiftWorld.clearFloor()
 	services.ShiftWorld.setDoors(1)
-	services.ShiftWorld.applyDepth(1)
+	services.ShiftWorld.applyDepth(1, ShiftSession.site)
 	for _, player in Players:GetPlayers() do
 		refill(player)
 	end
@@ -749,6 +751,42 @@ local function whileBusy(work: () -> ())
 	if not ok then
 		warn(`[ShiftSession] lift sequence failed: {err}`)
 	end
+end
+
+-- The highest rank aboard: a crew rides as deep, and picks a line, as its best member may.
+local function bestRank(): number
+	local best = 1
+	for _, member in Players:GetPlayers() do
+		local bank = services.ShiftBank
+		if bank.loaded(member) then
+			best = math.max(best, Rank.of(bank.data(member).rankXp))
+		end
+	end
+	return best
+end
+
+local function showSite()
+	local site = Sites.get(ShiftSession.site)
+	services.ShiftWorld.setSite(site.name)
+end
+
+-- The line selector: the next site, if the crew's rank opens it. Only before the first ride.
+local function onSite(player: Player)
+	local shift = ShiftSession.shift
+	if ShiftSession.busy or shift.phase ~= "ready" then
+		ShiftSession.tell(player, "The line is set for this shift. Change it before the first ride.")
+		return
+	end
+	local nextId = Sites.after(ShiftSession.site)
+	local nextSite = Sites.get(nextId)
+	if not Sites.open(nextId, bestRank()) then
+		ShiftSession.tell(player, `{nextSite.name} opens at rank {nextSite.rank}.`)
+		return
+	end
+	ShiftSession.site = nextId
+	showSite()
+	services.ShiftWorld.applyDepth(1, nextId)
+	ShiftSession.broadcast(`Line set: {nextSite.blurb}`)
 end
 
 local function onDown(player: Player)
@@ -796,6 +834,11 @@ local function onDown(player: Player)
 		end
 		ShiftSession.guided = everyoneNew
 		liveEvents()
+		-- The one who could pick this line may have left: the hall is open to everyone.
+		if everyoneNew or not Sites.open(ShiftSession.site, bestRank()) then
+			ShiftSession.site = Sites.DEFAULT
+			showSite()
+		end
 		if everyoneNew then
 			ShiftSession.night = Nights.STANDARD
 			ShiftSession.weekly = nil
@@ -803,11 +846,7 @@ local function onDown(player: Player)
 			shift.limit = 1
 		else
 			-- How deep this crew may go: as deep as the highest rank aboard (docs/09_GDD_V2.md §5).
-			local best = 1
-			for _, member in Players:GetPlayers() do
-				best = math.max(best, Rank.of(services.ShiftBank.data(member).rankXp))
-			end
-			shift.limit = Rank.depthLimit(best)
+			shift.limit = Rank.depthLimit(bestRank())
 		end
 	end
 	whileBusy(function()
@@ -815,7 +854,7 @@ local function onDown(player: Player)
 			return
 		end
 		Shift.descend(shift)
-		track(player, "ShiftDescend", shift.depth)
+		track(player, "ShiftDescend", shift.depth, { ShiftSession.site })
 		ride(true)
 		arrive()
 	end)
@@ -1001,6 +1040,8 @@ function ShiftSession.start()
 	local world = services.ShiftWorld
 	world.downPrompt.Triggered:Connect(onDown)
 	world.upPrompt.Triggered:Connect(onUp)
+	world.sitePrompt.Triggered:Connect(onSite)
+	showSite()
 	newShift()
 
 	-- Batteries drain while a lens is up and charge while it is down, faster in the lift.

@@ -14,10 +14,17 @@
 -- opens. It is drawn after everything else, so a floor is the same with or without one; only the
 -- look of that room changes (World/FloorBuild).
 --
+-- A floor belongs to a site (Core/Sites): the Community Hall or Depot 17. A site brings its own
+-- room kinds and special rooms (Depot 17: a line 17 bus parked against a wall, the dispatch
+-- roster), and salts the seed, so one seed is a different plan in each place. Anything built from
+-- a floor (World/FloorBuild, a tape) reads `floor.site`.
+--
 -- Grid rows grow towards +Z. The start room is always in row 0 and its centre sits on x = 0, so
 -- the lift, which never moves, always opens into it at z = 0.
 local Graph = require("./Graph")
+local RoomLayout = require("./RoomLayout")
 local Rng = require("./Rng")
+local Sites = require("./Sites")
 
 local FloorGen = {}
 
@@ -44,6 +51,7 @@ export type Vault = { room: number, link: Link }
 -- the other lift, always one without a doorway.
 export type Special = { room: number, kind: string, side: string }
 export type Floor = {
+	site: string,
 	depth: number,
 	width: number,
 	height: number,
@@ -57,10 +65,10 @@ export type Floor = {
 	special: Special?,
 }
 
-local KINDS = { "hall", "office", "storage", "cloakroom", "corridor" }
 local KIND_FOR_RARITY = { common = "sitter", rare = "standing", epic = "watcher" }
--- A special room keeps a kind the radio can name: an auditorium is a hall, a meeting an office.
-local SPECIAL_KIND = { auditorium = "hall", meeting = "office" }
+-- A special that stands against its wall the room's width keeps every figure this far from that
+-- wall (in the special's frame, where the wall is +Z), so none is ever built inside it.
+FloorGen.WALL_SPECIAL_CLEAR = 6
 local SIDES = { "south", "east", "north", "west" }
 
 local function sizeFor(depth: number): (number, number)
@@ -114,8 +122,19 @@ end
 --
 -- `weekly`: the anomaly of the week's kind (Core/Nights, §9). It may stand in one room of the
 -- floor, drawn from its own random, so the rest of the floor is the same either way too.
-function FloorGen.generate(seed: number, depth: number, guided: boolean?, weekly: string?): Floor
-	local rng = Rng.new(seed * 977 + depth * 131 + 7)
+--
+-- `site`: Core/Sites' id, the Community Hall when nil. The hall's floors are the same as before
+-- sites existed, so old tapes rebuild as they were.
+function FloorGen.generate(
+	seed: number,
+	depth: number,
+	guided: boolean?,
+	weekly: string?,
+	site: string?
+): Floor
+	local place = Sites.get(site)
+	local KINDS = place.kinds
+	local rng = Rng.new(seed * 977 + depth * 131 + 7 + place.salt)
 	local width, height = sizeFor(depth)
 	local startCx = rng:int(0, width - 1)
 	local start = idOf(width, startCx, 0)
@@ -268,26 +287,50 @@ function FloorGen.generate(seed: number, depth: number, guided: boolean?, weekly
 				table.insert(solid, side)
 			end
 		end
-		local kinds = { "auditorium", "meeting" }
+		local kinds = {}
+		for _, kind in place.specials do
+			if #solid > 0 or not place.againstWall[kind] then
+				table.insert(kinds, kind)
+			end
+		end
 		if depth >= FloorGen.OTHER_LIFT_FROM_DEPTH and #solid > 0 then
 			table.insert(kinds, "lift")
 		end
-		local kind = kinds[rng:int(1, #kinds)]
-		local side = if kind == "lift"
-			then solid[rng:int(1, #solid)]
-			elseif #solid > 0 then solid[1]
-			else "north"
-		room.special = kind
-		room.kind = SPECIAL_KIND[kind] or room.kind
-		special = { room = id, kind = kind, side = side }
+		if #kinds > 0 then
+			local kind = kinds[rng:int(1, #kinds)]
+			local side = if kind == "lift"
+				then solid[rng:int(1, #solid)]
+				elseif #solid > 0 then solid[1]
+				else "north"
+			room.special = kind
+			room.kind = place.specialKind[kind] or room.kind
+			special = { room = id, kind = kind, side = side }
+			-- What stands against the wall the room's width pushes the room's figures off it.
+			if place.againstWall[kind] then
+				local cx = originX + (room.cx + 0.5) * FloorGen.CELL
+				local cz = originZ + (room.cz + 0.5) * FloorGen.CELL
+				for _, spot in spots do
+					if spot.room == id then
+						local lx, lz = RoomLayout.toLocal(spot.x - cx, spot.z - cz, side)
+						if lz > FloorGen.WALL_SPECIAL_CLEAR then
+							local dx, dz = RoomLayout.toWorld(lx, FloorGen.WALL_SPECIAL_CLEAR, side)
+							spot.x, spot.z = cx + dx, cz + dz
+						end
+					end
+				end
+			end
+		end
 	end
 
 	if weekly then
-		local weeklyRng = Rng.new(seed * 613 + depth * 37 + 3)
+		local weeklyRng = Rng.new(seed * 613 + depth * 37 + 3 + place.salt)
 		if weeklyRng:int(1, 100) <= 60 then
 			local options = {}
 			for id = 1, width * height do
-				if id ~= start and not (vault and vault.room == id) then
+				local walled = special ~= nil
+					and special.room == id
+					and place.againstWall[special.kind] == true
+				if id ~= start and not (vault and vault.room == id) and not walled then
 					table.insert(options, id)
 				end
 			end
@@ -322,6 +365,7 @@ function FloorGen.generate(seed: number, depth: number, guided: boolean?, weekly
 	end
 
 	return {
+		site = place.id,
 		depth = depth,
 		width = width,
 		height = height,

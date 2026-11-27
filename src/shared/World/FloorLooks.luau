@@ -10,6 +10,14 @@
 --                the floor shining up
 --   -5  lobby    something that looks like the lobby of the game (Archive 03), only wrong
 --
+-- Depot 17 (Core/Sites, `site = "depot"`) has its own five:
+--
+--   -1  bays       the depot by day: painted block walls, a yellow rail, bay lines, skylight tubes
+--   -2  night      the same garage at night: sodium lamps on cords, half of them out
+--   -3  workshops  brick and oil, the repair shops under the depot, bulbs in cages
+--   -4  hanging    the parking deck upside down: buses and drums on the ceiling, lamps underfoot
+--   -5  terminus   the last stop of line 17: tiled walls, a green fluorescent hum, sign "17"
+--
 -- Colours of textured surfaces are tints over a MaterialVariant (src/materials), as in
 -- World/Surfaces: the same numbers as there give the same look as the hub and the mission.
 local Palette = require("../Config/Palette")
@@ -18,6 +26,8 @@ export type Surface = { color: Color3, material: Enum.Material, variant: string?
 
 export type Look = {
 	name: string,
+	-- Core/Sites' id: what the furniture and waymarks follow.
+	site: string,
 	-- The big painted number by the lift, and what is written under it.
 	sign: string,
 	signNote: string,
@@ -67,6 +77,7 @@ local M = Enum.Material
 local LOOKS: { Look } = {
 	{
 		name = "day",
+		site = "hall",
 		sign = "-1",
 		signColor = rgb(52, 98, 92),
 		signNote = "COMMUNITY HALL",
@@ -105,6 +116,7 @@ local LOOKS: { Look } = {
 	},
 	{
 		name = "evening",
+		site = "hall",
 		sign = "-2",
 		signColor = rgb(196, 188, 160),
 		signNote = "COMMUNITY HALL",
@@ -143,6 +155,7 @@ local LOOKS: { Look } = {
 	},
 	{
 		name = "stores",
+		site = "hall",
 		sign = "-3",
 		signColor = rgb(206, 170, 64),
 		signNote = "TAPE STORES",
@@ -175,6 +188,7 @@ local LOOKS: { Look } = {
 	},
 	{
 		name = "inverted",
+		site = "hall",
 		sign = "-4",
 		signColor = rgb(206, 176, 128),
 		signNote = "CORRIDORS",
@@ -207,6 +221,7 @@ local LOOKS: { Look } = {
 	},
 	{
 		name = "lobby",
+		site = "hall",
 		sign = "0",
 		signColor = Palette.Crt,
 		signNote = "ARCHIVE 03",
@@ -239,12 +254,201 @@ local LOOKS: { Look } = {
 	},
 }
 
+local DEPOT_YELLOW = rgb(222, 178, 44)
+
+local DEPOT: { Look } = {
+	{
+		name = "bays",
+		site = "depot",
+		sign = "-1",
+		signColor = DEPOT_YELLOW,
+		signNote = "DEPOT 17",
+		wall = surface(rgb(196, 198, 188), M.Concrete),
+		band = surface(rgb(52, 88, 76), M.SmoothPlastic),
+		bandHeight = 4.2,
+		rail = DEPOT_YELLOW,
+		skirting = rgb(30, 30, 28),
+		frame = surface(rgb(150, 154, 152), M.Metal),
+		ceiling = surface(rgb(150, 152, 150), M.Metal),
+		floors = {
+			default = surface(rgb(132, 130, 124), M.Concrete),
+			garage = surface(rgb(104, 104, 100), M.Concrete),
+			washbay = surface(rgb(112, 124, 128), M.Slate),
+			dispatch = surface(rgb(132, 116, 88), M.SmoothPlastic),
+			lockers = surface(rgb(186, 180, 166), M.Marble, "PK_Terrazzo"),
+		},
+		lamp = "panel",
+		lampColor = rgb(236, 242, 236),
+		lampBrightness = 1.15,
+		lampRange = 32,
+		dead = 0.05,
+		flicker = 0.05,
+		windows = "day",
+		inverted = false,
+		ambient = rgb(82, 86, 90),
+		outdoor = rgb(44, 46, 50),
+		exposure = 0.5,
+		density = 0.18,
+		haze = 0.6,
+		air = rgb(170, 176, 178),
+		decay = rgb(110, 116, 118),
+		tint = rgb(248, 252, 255),
+		saturation = 0,
+		contrast = 0.1,
+	},
+	{
+		name = "night",
+		site = "depot",
+		sign = "-2",
+		signColor = DEPOT_YELLOW,
+		signNote = "DEPOT 17",
+		wall = surface(rgb(128, 130, 122), M.Concrete),
+		band = surface(rgb(30, 54, 46), M.SmoothPlastic),
+		bandHeight = 4.2,
+		rail = rgb(160, 128, 34),
+		skirting = rgb(22, 22, 20),
+		frame = surface(rgb(110, 112, 110), M.Metal),
+		ceiling = surface(rgb(86, 88, 86), M.Metal),
+		floors = {
+			default = surface(rgb(92, 90, 84), M.Concrete),
+			garage = surface(rgb(72, 72, 68), M.Concrete),
+			washbay = surface(rgb(76, 86, 90), M.Slate),
+			dispatch = surface(rgb(96, 84, 64), M.SmoothPlastic),
+			lockers = surface(rgb(132, 126, 116), M.Marble, "PK_Terrazzo"),
+		},
+		lamp = "bulb",
+		lampColor = rgb(255, 170, 90),
+		lampBrightness = 1.05,
+		lampRange = 26,
+		dead = 0.45,
+		flicker = 0.25,
+		windows = "dusk",
+		inverted = false,
+		ambient = rgb(44, 38, 34),
+		outdoor = rgb(22, 18, 16),
+		exposure = 0.3,
+		density = 0.34,
+		haze = 1.4,
+		air = rgb(70, 56, 44),
+		decay = rgb(26, 18, 12),
+		tint = rgb(255, 226, 196),
+		saturation = -0.1,
+		contrast = 0.16,
+	},
+	{
+		name = "workshops",
+		site = "depot",
+		sign = "-3",
+		signColor = rgb(214, 96, 52),
+		signNote = "WORKSHOPS",
+		wall = surface(rgb(132, 78, 60), M.Brick),
+		band = surface(rgb(48, 44, 40), M.SmoothPlastic),
+		bandHeight = 4.6,
+		rail = nil,
+		skirting = rgb(26, 22, 20),
+		frame = surface(rgb(70, 72, 70), M.Metal),
+		ceiling = surface(rgb(52, 52, 50), M.Concrete),
+		floors = {
+			default = surface(rgb(74, 72, 68), M.Concrete),
+			dispatch = surface(rgb(84, 74, 58), M.SmoothPlastic),
+		},
+		lamp = "bulb",
+		lampColor = rgb(255, 206, 150),
+		lampBrightness = 1.1,
+		lampRange = 24,
+		dead = 0.3,
+		flicker = 0.25,
+		windows = nil,
+		inverted = false,
+		ambient = rgb(46, 40, 36),
+		outdoor = rgb(20, 18, 16),
+		exposure = 0.28,
+		density = 0.44,
+		haze = 2.2,
+		air = rgb(80, 62, 48),
+		decay = rgb(30, 20, 14),
+		tint = rgb(255, 230, 208),
+		saturation = -0.16,
+		contrast = 0.2,
+	},
+	{
+		name = "hanging",
+		site = "depot",
+		sign = "-4",
+		signColor = DEPOT_YELLOW,
+		signNote = "PARKING",
+		wall = surface(rgb(90, 104, 108), M.Concrete),
+		band = surface(rgb(196, 160, 48), M.SmoothPlastic),
+		bandHeight = 1.4,
+		rail = rgb(30, 30, 30),
+		skirting = rgb(22, 24, 26),
+		frame = surface(rgb(80, 84, 86), M.Metal),
+		ceiling = surface(rgb(78, 78, 74), M.Concrete),
+		floors = { default = surface(rgb(124, 126, 124), M.Metal) },
+		lamp = "floor",
+		lampColor = rgb(210, 232, 240),
+		lampBrightness = 0.9,
+		lampRange = 26,
+		dead = 0.35,
+		flicker = 0.25,
+		windows = nil,
+		inverted = true,
+		ambient = rgb(34, 38, 42),
+		outdoor = rgb(16, 18, 20),
+		exposure = 0.25,
+		density = 0.46,
+		haze = 1.8,
+		air = rgb(44, 54, 62),
+		decay = rgb(14, 20, 24),
+		tint = rgb(226, 240, 255),
+		saturation = -0.2,
+		contrast = 0.22,
+	},
+	{
+		name = "terminus",
+		site = "depot",
+		sign = "17",
+		signColor = rgb(120, 230, 150),
+		signNote = "TERMINUS",
+		wall = surface(rgb(150, 162, 150), M.Marble, "PK_Terrazzo"),
+		band = surface(rgb(40, 70, 56), M.SmoothPlastic),
+		bandHeight = 4.4,
+		rail = rgb(20, 30, 24),
+		skirting = rgb(18, 24, 20),
+		frame = surface(rgb(60, 70, 64), M.Metal),
+		ceiling = surface(rgb(70, 76, 72), M.Concrete),
+		floors = { default = surface(rgb(64, 66, 64), M.Asphalt) },
+		lamp = "panel",
+		lampColor = rgb(170, 255, 196),
+		lampBrightness = 0.8,
+		lampRange = 24,
+		dead = 0.3,
+		flicker = 0.4,
+		windows = nil,
+		inverted = false,
+		ambient = rgb(30, 44, 36),
+		outdoor = rgb(14, 22, 18),
+		exposure = 0.3,
+		density = 0.4,
+		haze = 1.6,
+		air = rgb(44, 72, 56),
+		decay = rgb(14, 30, 20),
+		tint = rgb(214, 255, 226),
+		saturation = -0.1,
+		contrast = 0.2,
+	},
+}
+
+local BY_SITE: { [string]: { Look } } = { hall = LOOKS, depot = DEPOT }
+
 local FloorLooks = {}
 
 FloorLooks.COUNT = #LOOKS
 
-function FloorLooks.get(depth: number): Look
-	return LOOKS[math.clamp(depth, 1, #LOOKS)]
+-- The look of a depth in a site (Core/Sites' id; the Community Hall when nil or unknown).
+function FloorLooks.get(depth: number, site: string?): Look
+	local list = BY_SITE[site or "hall"] or LOOKS
+	return list[math.clamp(depth, 1, #list)]
 end
 
 -- The floor a room of this kind gets at this look.
