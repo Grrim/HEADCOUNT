@@ -22,7 +22,10 @@ local function reachable(floor: FloorGen.Floor): number
 	while #queue > 0 do
 		local current = table.remove(queue, 1) :: number
 		for _, link in floor.links do
-			local other = if link.a == current then link.b elseif link.b == current then link.a else nil
+			local other = if link.a == current
+				then link.b
+				elseif link.b == current then link.a
+				else nil
 			if other and not seen[other] then
 				seen[other] = true
 				count += 1

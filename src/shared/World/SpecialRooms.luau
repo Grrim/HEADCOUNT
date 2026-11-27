@@ -537,7 +537,17 @@ local function bus(ctx: Ctx, side: string): { [number]: boolean }
 	-- The bellows of the joint, ribbed, a little proud of the bodies.
 	for index = 0, 4 do
 		local u = -0.5 + index * 0.25
-		part("BusBellows", u - 0.1, floorTop, near - 0.15, u + 0.1, 7.9, far + 0.15, Palette.Ink, M.Fabric)
+		part(
+			"BusBellows",
+			u - 0.1,
+			floorTop,
+			near - 0.15,
+			u + 0.1,
+			7.9,
+			far + 0.15,
+			Palette.Ink,
+			M.Fabric
+		)
 	end
 	for _, u in { -11, 2, 11 } do
 		for _, wall in { near + 0.1, far - 0.1 } do
@@ -595,7 +605,8 @@ local function roster(ctx: Ctx, side: string): { [number]: boolean }
 	local wall = INNER
 	local layer = lensLayer(ctx)
 	box(ctx, side, "BoardFrame", -6.2, 3.2, wall - 0.3, 6.2, 9.4, wall, Palette.WoodDark, M.Wood)
-	local board = box(ctx, side, "Board", -5.9, 3.5, wall - 0.4, 5.9, 9.1, wall - 0.3, rgb(30, 44, 38))
+	local board =
+		box(ctx, side, "Board", -5.9, 3.5, wall - 0.4, 5.9, 9.1, wall - 0.3, rgb(30, 44, 38))
 	local text = Build.label(
 		board,
 		faceToRoom(side),
@@ -605,7 +616,8 @@ local function roster(ctx: Ctx, side: string): { [number]: boolean }
 	text.Font = Enum.Font.SpecialElite
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	-- The dispatcher's clock over it, stopped at the extra run.
-	local clock = box(ctx, side, "DispatchClock", -1.2, 9.8, wall - 0.25, 1.2, 11.2, wall, Palette.Paper)
+	local clock =
+		box(ctx, side, "DispatchClock", -1.2, 9.8, wall - 0.25, 1.2, 11.2, wall, Palette.Paper)
 	Build.label(clock, faceToRoom(side), "23:17", Palette.Ink).Font = Enum.Font.Code
 
 	local chairs = { -3.6, -1.8, 0, 1.8, 3.6 }

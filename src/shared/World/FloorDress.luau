@@ -159,9 +159,7 @@ end
 
 local function plant(ctx: Ctx, x: number, z: number)
 	FloorDress.block(ctx, "PlantPot", x - 0.7, 0, z - 0.7, x + 0.7, 1.1, z + 0.7, POT)
-	local leaf = if ctx.look.name == "lobby" or ctx.look.name == "terminus"
-		then DEAD_LEAF
-		else LEAF
+	local leaf = if ctx.look.name == "lobby" or ctx.look.name == "terminus" then DEAD_LEAF else LEAF
 	for index = 0, 2 do
 		local spread = 0.9 - index * 0.25
 		local y = 1.1 + 2.6 * (index + 1) / 3
@@ -705,16 +703,59 @@ GROUPS.bus = {
 	hx = 6.4,
 	hz = 3,
 	build = function(ctx, x, z, sx)
-		FloorDress.block(ctx, "BusBody", x - 6, 0.9, z - 2.6, x + 6, 3.8, z + 2.6, BUS_CREAM, M.Metal)
+		FloorDress.block(
+			ctx,
+			"BusBody",
+			x - 6,
+			0.9,
+			z - 2.6,
+			x + 6,
+			3.8,
+			z + 2.6,
+			BUS_CREAM,
+			M.Metal
+		)
 		FloorDress.block(ctx, "BusStripe", x - 5.9, 3, z - 2.7, x + 5.9, 3.5, z + 2.7, BUS_RED)
-		local glass =
-			FloorDress.block(ctx, "BusGlass", x - 5.9, 3.8, z - 2.5, x + 5.9, 5.6, z + 2.5, BUS_GLASS, M.Glass)
+		local glass = FloorDress.block(
+			ctx,
+			"BusGlass",
+			x - 5.9,
+			3.8,
+			z - 2.5,
+			x + 5.9,
+			5.6,
+			z + 2.5,
+			BUS_GLASS,
+			M.Glass
+		)
 		glass.Reflectance = 0.15
 		-- Pillars between the windows; the ones at the ends close the bus off.
 		for _, u in { -6, -3.15, -0.15, 2.85, 5.7 } do
-			FloorDress.block(ctx, "BusPillar", x + u, 3.8, z - 2.6, x + u + 0.3, 5.6, z + 2.6, BUS_CREAM, M.Metal)
+			FloorDress.block(
+				ctx,
+				"BusPillar",
+				x + u,
+				3.8,
+				z - 2.6,
+				x + u + 0.3,
+				5.6,
+				z + 2.6,
+				BUS_CREAM,
+				M.Metal
+			)
 		end
-		local roof = FloorDress.block(ctx, "BusRoof", x - 6, 5.6, z - 2.6, x + 6, 6.4, z + 2.6, BUS_CREAM, M.Metal)
+		local roof = FloorDress.block(
+			ctx,
+			"BusRoof",
+			x - 6,
+			5.6,
+			z - 2.6,
+			x + 6,
+			6.4,
+			z + 2.6,
+			BUS_CREAM,
+			M.Metal
+		)
 		-- The destination over the windscreen, on the end that faces the middle of the room.
 		local nose = if sx > 0 then Enum.NormalId.Left else Enum.NormalId.Right
 		local sign = Build.label(roof, nose, "17  DEPOT", LED)
@@ -737,7 +778,17 @@ GROUPS.tyres = {
 	build = function(ctx, x, z)
 		for index, stack in { { -0.85, -0.6, 3 }, { 0.85, 0.75, 2 } } do
 			for level = 0, stack[3] - 1 do
-				cylinder(ctx, "Tyre", x + stack[1], 0.4 + level * 0.8, z + stack[2], 0.8, 2.3, "y", RUBBER)
+				cylinder(
+					ctx,
+					"Tyre",
+					x + stack[1],
+					0.4 + level * 0.8,
+					z + stack[2],
+					0.8,
+					2.3,
+					"y",
+					RUBBER
+				)
 			end
 			local hub = if index == 1 then GREY_METAL else rgb(90, 92, 94)
 			local top = 0.4 + (stack[3] - 1) * 0.8
@@ -769,18 +820,84 @@ GROUPS.workbench = {
 	hz = 1.6,
 	build = function(ctx, x, z)
 		local wood = rgb(120, 88, 58)
-		FloorDress.block(ctx, "BenchTop", x - 3.2, 2.9, z - 1.1, x + 3.2, 3.2, z + 1.1, wood, M.Wood)
+		FloorDress.block(
+			ctx,
+			"BenchTop",
+			x - 3.2,
+			2.9,
+			z - 1.1,
+			x + 3.2,
+			3.2,
+			z + 1.1,
+			wood,
+			M.Wood
+		)
 		for _, u in { -3, 2.7 } do
 			for _, w in { -1.05, 0.75 } do
-				FloorDress.block(ctx, "BenchLeg", x + u, 0, z + w, x + u + 0.3, 2.9, z + w + 0.3, GREY_METAL, M.Metal)
+				FloorDress.block(
+					ctx,
+					"BenchLeg",
+					x + u,
+					0,
+					z + w,
+					x + u + 0.3,
+					2.9,
+					z + w + 0.3,
+					GREY_METAL,
+					M.Metal
+				)
 			end
 		end
-		FloorDress.block(ctx, "BenchShelf", x - 2.95, 0.8, z - 0.95, x + 2.95, 0.95, z + 0.95, wood, M.Wood)
-		FloorDress.block(ctx, "Vice", x + 2.2, 3.2, z - 0.4, x + 2.9, 3.8, z + 0.4, GREY_METAL, M.Metal)
-		FloorDress.block(ctx, "Toolbox", x - 2.4, 3.2, z - 0.5, x - 0.9, 3.9, z + 0.5, BUS_RED, M.Metal)
+		FloorDress.block(
+			ctx,
+			"BenchShelf",
+			x - 2.95,
+			0.8,
+			z - 0.95,
+			x + 2.95,
+			0.95,
+			z + 0.95,
+			wood,
+			M.Wood
+		)
+		FloorDress.block(
+			ctx,
+			"Vice",
+			x + 2.2,
+			3.2,
+			z - 0.4,
+			x + 2.9,
+			3.8,
+			z + 0.4,
+			GREY_METAL,
+			M.Metal
+		)
+		FloorDress.block(
+			ctx,
+			"Toolbox",
+			x - 2.4,
+			3.2,
+			z - 0.5,
+			x - 0.9,
+			3.9,
+			z + 0.5,
+			BUS_RED,
+			M.Metal
+		)
 		for index = 0, 2 do
 			local u = x - 0.4 + index * 0.7
-			FloorDress.block(ctx, "Spanner", u, 3.2, z - 0.6, u + 0.18, 3.26, z + 0.3, GREY_METAL, M.Metal)
+			FloorDress.block(
+				ctx,
+				"Spanner",
+				u,
+				3.2,
+				z - 0.6,
+				u + 0.18,
+				3.26,
+				z + 0.3,
+				GREY_METAL,
+				M.Metal
+			)
 		end
 		FloorDress.solid(ctx, x - 3.2, z - 1.1, x + 3.2, z + 1.1, 3.2)
 	end,
@@ -791,8 +908,30 @@ GROUPS.engine = {
 	hx = 2,
 	hz = 1.6,
 	build = function(ctx, x, z)
-		FloorDress.block(ctx, "EngineStand", x - 1.2, 0, z - 0.9, x + 1.2, 1.8, z + 0.9, Palette.Ink, M.Metal)
-		FloorDress.block(ctx, "Engine", x - 1.4, 1.8, z - 1.1, x + 1.4, 3.6, z + 1.1, rgb(84, 92, 86), M.Metal)
+		FloorDress.block(
+			ctx,
+			"EngineStand",
+			x - 1.2,
+			0,
+			z - 0.9,
+			x + 1.2,
+			1.8,
+			z + 0.9,
+			Palette.Ink,
+			M.Metal
+		)
+		FloorDress.block(
+			ctx,
+			"Engine",
+			x - 1.4,
+			1.8,
+			z - 1.1,
+			x + 1.4,
+			3.6,
+			z + 1.1,
+			rgb(84, 92, 86),
+			M.Metal
+		)
 		cylinder(ctx, "EnginePulley", x + 1.6, 2.8, z, 0.4, 1.2, "x", GREY_METAL, M.Metal)
 		FloorDress.solid(ctx, x - 1.4, z - 1.1, x + 1.8, z + 1.1, 3.6)
 	end,
@@ -808,9 +947,31 @@ GROUPS.brushes = {
 		end
 		for _, w in { -1, 1 } do
 			local post = w * 4.3
-			FloorDress.block(ctx, "GantryPost", x - 0.25, 0, z + post - 0.2, x + 0.25, 9.6, z + post + 0.2, DEPOT_YELLOW, M.Metal)
+			FloorDress.block(
+				ctx,
+				"GantryPost",
+				x - 0.25,
+				0,
+				z + post - 0.2,
+				x + 0.25,
+				9.6,
+				z + post + 0.2,
+				DEPOT_YELLOW,
+				M.Metal
+			)
 		end
-		FloorDress.block(ctx, "GantryBeam", x - 0.3, 9.4, z - 4.2, x + 0.3, 9.9, z + 4.2, DEPOT_YELLOW, M.Metal)
+		FloorDress.block(
+			ctx,
+			"GantryBeam",
+			x - 0.3,
+			9.4,
+			z - 4.2,
+			x + 0.3,
+			9.9,
+			z + 4.2,
+			DEPOT_YELLOW,
+			M.Metal
+		)
 		FloorDress.solid(ctx, x - 1.3, z - 4.4, x + 1.3, z + 4.4, 9.6)
 	end,
 }

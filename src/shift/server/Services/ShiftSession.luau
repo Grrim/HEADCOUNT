@@ -774,7 +774,10 @@ end
 local function onSite(player: Player)
 	local shift = ShiftSession.shift
 	if ShiftSession.busy or shift.phase ~= "ready" then
-		ShiftSession.tell(player, "The line is set for this shift. Change it before the first ride.")
+		ShiftSession.tell(
+			player,
+			"The line is set for this shift. Change it before the first ride."
+		)
 		return
 	end
 	local nextId = Sites.after(ShiftSession.site)
