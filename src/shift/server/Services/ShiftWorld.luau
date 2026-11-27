@@ -92,12 +92,9 @@ function ShiftWorld.setIndicator(depthText: string, persons: number)
 	end
 end
 
--- What the line selector shows: the site's name, and whether this crew may pick it.
-function ShiftWorld.setSite(name: string, note: string?)
-	siteLabel.Text = if note then `LINE
-{name}
-{note}` else `LINE
-{name}`
+-- What the line selector shows: where the lift goes.
+function ShiftWorld.setSite(name: string)
+	siteLabel.Text = `LINE\n{name}`
 end
 
 function ShiftWorld.setLiftLight(on: boolean)
